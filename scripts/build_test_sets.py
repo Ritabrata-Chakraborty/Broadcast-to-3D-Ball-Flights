@@ -5,11 +5,12 @@ wrong / missing per end; partial flights: start only), the same in every input s
 (arcprior.contacts.build_test_set). The train split is clean with correct heights. Masking draws
 its run lengths from the fold's training video-track gaps. --fixed builds clean tracks with one
 level at both ends (Table 1). `pitch_xy_ball3d` holds Grad et al.'s own contact points: their
-released pitch points with GT inputs (--ball3d-anchors dev), or from video the ray of the first
-and last detection cut at the ground (--ball3d-anchors ground).
+released pitch points (--ball3d-anchors dev, the dataset's track), or the ray of the first and
+last track point cut at the ground (--ball3d-anchors ground: used for every setting in the paper,
+GT and video alike, as there are no player boxes and no player-foot step).
 Output: outputs/eval/data/<setting>_{full,part}/ or <setting>_fix<level>/, fold_<k>/{split}.npz.
 Run in the snv3d env: scripts/py --env snv3d scripts/build_test_sets.py gt_src --name gt \
-    --source-root outputs/eval/data --ball3d-anchors dev
+    --source-root outputs/eval/data --ball3d-anchors ground
 """
 import argparse
 import json

@@ -226,6 +226,13 @@ def collect_flights(arms: dict, data_set: str = "gt_full") -> list[dict]:
     return flights
 
 
+def ordinal(value: float) -> str:
+    """Rounded percentile with its English suffix (81 -> 81st)."""
+    n = int(round(value))
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
 def pick_flights(flights: list[dict], arms: tuple, rank_arm: str, targets: tuple) -> tuple:
     """Among flights with an apex of at least 3 m that every arm answers on at least 80 % of the
     frames, the flight nearest each target percentile of rank_arm's capped RMSE."""
@@ -233,7 +240,7 @@ def pick_flights(flights: list[dict], arms: tuple, rank_arm: str, targets: tuple
             if f["apex"] >= 3.0 and all(f[f"{arm}_share"] >= 0.8 for arm in arms)}
     rank = pd.Series({g: f[f"{rank_arm}_rmse"] for g, f in pool.items()}).rank(pct=True) * 100
     groups = [int((rank - target).abs().idxmin()) for target in targets]
-    titles = [f"({letter}) {rank[g]:.0f}th Percentile" for letter, g in zip("abcd", groups)]
+    titles = [f"({letter}) {ordinal(rank[g])} Percentile" for letter, g in zip("abcd", groups)]
     return [pool[g] for g in groups], titles, rank, len(pool)
 
 
@@ -262,17 +269,43 @@ def write_picks(picks: list, titles: list, rank: pd.Series, arms: tuple, name: s
     print(pd.DataFrame(rows).to_string(index=False))
 
 
-FIG5_REPLACE = {2: 354, 3: 396}     # panel index -> flight (group)
-# Side-view limits per panel (x0, x1, z0, z1) in metres, set by the user (2026-11-13).
-FIG5_LIMITS = ((-5.0, 10.0, -2.0, 4.0), (-5.0, 30.0, -2.0, 6.0), (-5.0, 20.0, -2.0, 10.0),
-               (-5.0, 35.0, -2.0, 6.0))
+# The paper's flights (group ids), picked by eye among the eight flights nearest each target
+# percentile of ArcPrior + heads ft (at the 23rd, 52nd, 74th and 99th), titled "~target".
+FIG5_FLIGHTS = (208, 282, 81, 29)
+FIG5_TARGETS = ("25th", "50th", "75th", "100th")
+
+
+def auto_limits(sets: list[list[dict]], arms: list[tuple]) -> tuple:
+    """Per panel (x0, x1, z0, z1) holding every path of every set: x from -5 m to the next 5 m,
+    z from -2 m to the next even metre (far paths cut at 60 / 20 m)."""
+    limits = []
+    for k in range(len(sets[0])):
+        xs, zs = [], []
+        for picks, names in zip(sets, arms):
+            gt = picks[k]["gt"]
+            ok = np.isfinite(gt[:, 0])
+            start = gt[ok][0, :2]
+            heading = gt[ok][-1, :2] - start
+            heading = heading / np.linalg.norm(heading)
+            for name in ("gt", *names):
+                path = picks[k][name]
+                good = np.isfinite(path).all(axis=1)
+                xs.append((path[good, :2] - start) @ heading)
+                zs.append(path[good, 2])
+        x, z = np.concatenate(xs), np.concatenate(zs)
+        x1 = float(min(60.0, max(10.0, np.ceil(x.max() / 5) * 5)))
+        z1 = float(min(20.0, max(4.0, np.ceil(z.max() / 2) * 2)))
+        x0 = float(max(-20.0, min(-5.0, np.floor(x.min() / 5) * 5)))
+        z0 = float(max(-6.0, min(-2.0, np.floor(z.min() / 2) * 2)))
+        limits.append((x0, x1, z0, z1))
+    return tuple(limits)
 
 
 def qualitative_figure(frozen: dict, has_frames: bool) -> list[dict]:
     """Two figures on the same four broadcast flights: among flights with an apex of at least 3 m
     that ArcPrior Base, ArcPrior + heads ft (det,cal) and Grad et al. (real inputs, seed 0) all
-    answer on at least 80 % of the frames, those nearest the 25th and 50th percentile of the
-    error of ArcPrior + heads ft and, by hand (FIG5_REPLACE), two flights near the 75th and 100th.
+    answer on at least 80 % of the frames, the flights FIG5_FLIGHTS near the 25th, 50th, 75th and
+    100th percentile of the error of ArcPrior + heads ft.
     Main figure: those three methods from video; supplement: the same flights with GT inputs
     (ArcPrior Base, Grad et al.)."""
     colour = {"real-base": STYLE["ArcPrior Base"][0],
@@ -284,27 +317,23 @@ def qualitative_figure(frozen: dict, has_frames: bool) -> list[dict]:
             "heads-ft": frozen["heads_full"]["ArcPrior heads_ft"],
             "real-grad": frozen["real_full"]["Grad et al."]}
     arms = ("real-base", "heads-ft", "real-grad")
-    picks, titles, rank, size = pick_flights(collect_flights(real), arms, "heads-ft",
-                                             (25, 50, 75, 100))
-    # User, 2026-11-13: panels (c) and (d) replaced by the next flights nearest the 75th and
-    # 100th percentiles, in Fig. 5 and the supplement figures alike.
+    _, _, rank, size = pick_flights(collect_flights(real), arms, "heads-ft", (25, 50, 75, 100))
     pool = {f["group"]: f for f in collect_flights(real)}
-    shown, shown_titles = list(picks), list(titles)
-    for k, group in FIG5_REPLACE.items():
-        shown[k] = pool[group]
-        shown_titles[k] = f"({'abcd'[k]}) {rank[group]:.0f}th Percentile"
-    F3.QUALITATIVE_LIMITS = FIG5_LIMITS
-    draw_set(shown, shown_titles, arms, {"real-base": "ArcPrior Base (Real)",
-                                   "heads-ft": "ArcPrior + Heads ft (Real)",
-                                   "real-grad": "Grad et al. (Real)"}, "qualitative", has_frames)
-    write_picks(shown, shown_titles, rank, arms, "qualitative_flights.csv")
-    print(f"pool: {size} flights")
+    shown = [pool[group] for group in FIG5_FLIGHTS]
+    shown_titles = [f"({letter}) ~{target} Percentile"
+                    for letter, target in zip("abcd", FIG5_TARGETS)]
     gt = {"ArcPrior-full": frozen["gt_full"]["ArcPrior base"],
           "B1": frozen["gt_full"]["Grad et al."]}
     gt_arms = ("ArcPrior-full", "B1")
     by_flight = {(f["fold"], f["half"], f["group"]): f for f in collect_flights(gt)}
     gt_picks = [by_flight[(f["fold"], f["half"], f["group"])] for f in shown]
-    F3.QUALITATIVE_LIMITS = FIG5_LIMITS
+    # Fig. 5 and its GT-input twin share the side-view limits.
+    F3.QUALITATIVE_LIMITS = auto_limits([shown, gt_picks], [arms, gt_arms])
+    draw_set(shown, shown_titles, arms, {"real-base": "ArcPrior Base (Real)",
+                                   "heads-ft": "ArcPrior + Heads ft (Real)",
+                                   "real-grad": "Grad et al. (Real)"}, "qualitative", has_frames)
+    write_picks(shown, shown_titles, rank, arms, "qualitative_flights.csv")
+    print(f"pool: {size} flights")
     draw_set(gt_picks, shown_titles, gt_arms, {"ArcPrior-full": "ArcPrior Base (GT)",
                                          "B1": "Grad et al. (GT)"}, "qualitative_gt",
              has_frames)

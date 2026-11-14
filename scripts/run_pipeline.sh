@@ -77,13 +77,13 @@ tracks() {           # contact-free video inputs; Track-Phys (radius tuned on th
 }
 
 testsets() {         # input sources per setting, mixed test sets, and Table 1's fixed levels
-    cpu scripts/input_sources.py
+    gpu scripts/input_sources.py          # GT: projected 3D ground truth as the track
     local src="--source-root $OUT/eval/data"
-    gpu scripts/build_test_sets.py gt_src --name gt $src --ball3d-anchors dev
+    gpu scripts/build_test_sets.py gt_src --name gt $src --ball3d-anchors ground
     gpu scripts/build_test_sets.py real_src --name real $src --ball3d-anchors ground
     gpu scripts/build_test_sets.py heads_src --name heads $src --ball3d-anchors ground
     for level in correct wrong none; do
-        gpu scripts/build_test_sets.py gt_src --name gt $src --ball3d-anchors dev --kinds full \
+        gpu scripts/build_test_sets.py gt_src --name gt $src --ball3d-anchors ground --kinds full \
             --fixed "$level"
     done
 }
