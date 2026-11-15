@@ -329,13 +329,13 @@ def qualitative_figure(frozen: dict, has_frames: bool) -> list[dict]:
     gt_picks = [by_flight[(f["fold"], f["half"], f["group"])] for f in shown]
     # Fig. 5 and its GT-input twin share the side-view limits.
     F3.QUALITATIVE_LIMITS = auto_limits([shown, gt_picks], [arms, gt_arms])
-    draw_set(shown, shown_titles, arms, {"real-base": "ArcPrior Base (Real)",
-                                   "heads-ft": "ArcPrior + Heads ft (Real)",
-                                   "real-grad": "Grad et al. (Real)"}, "qualitative", has_frames)
+    draw_set(shown, shown_titles, arms, {"real-base": "ArcPrior Base",
+                                   "heads-ft": "ArcPrior + heads ft (det,cal)",
+                                   "real-grad": "Grad et al."}, "qualitative", has_frames)
     write_picks(shown, shown_titles, rank, arms, "qualitative_flights.csv")
     print(f"pool: {size} flights")
-    draw_set(gt_picks, shown_titles, gt_arms, {"ArcPrior-full": "ArcPrior Base (GT)",
-                                         "B1": "Grad et al. (GT)"}, "qualitative_gt",
+    draw_set(gt_picks, shown_titles, gt_arms, {"ArcPrior-full": "ArcPrior Base",
+                                         "B1": "Grad et al."}, "qualitative_gt",
              has_frames)
     write_picks(gt_picks, shown_titles, rank, gt_arms, "qualitative_gt_flights.csv")
     return shown
