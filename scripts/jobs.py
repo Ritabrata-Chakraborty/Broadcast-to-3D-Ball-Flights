@@ -192,10 +192,9 @@ def stage_test() -> list[str]:
 def stage_baselines() -> list[str]:
     lines = []
     for setting in ("gt", "real"):
-        unrotate = " --unrotate-dev-views" if setting == "gt" else ""
         for fold in FOLDS:
             lines.append(f"scripts/py scripts/run_grad.py {setting}_full --fold {fold} --split "
-                         f"test --tag grad --workers 3{unrotate}")
+                         f"test --tag grad --workers 3")
             for boxes in ("opt", "track"):
                 lines.append(f"scripts/py scripts/run_snv3d.py {setting}_full --fold {fold} "
                              f"--splits test --boxes {boxes}")
@@ -214,7 +213,7 @@ def stage_fixed() -> list[str]:
             lines.append(predict(name, fold, "test", "physics", "lm_fitg", "full"))
             if level == "none":
                 lines.append(f"scripts/py scripts/run_grad.py {name} --fold {fold} --split test "
-                             f"--tag grad --workers 3 --unrotate-dev-views")
+                             f"--tag grad --workers 3")
     return lines
 
 

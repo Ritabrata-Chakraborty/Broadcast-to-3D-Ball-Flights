@@ -1,8 +1,9 @@
 """Paper Table 1: contact heights on the same clean-track test flights (GT inputs, fixed levels).
 
-ArcPrior Base (3 seeds, the prior frozen per fold for gt_full), LM-fitg and Grad et al. (no heights,
-camera01/05 released points turned back) on outputs/eval/data/gt_fix{correct,wrong,none}; median
-capped RMSE per physical flight (static views averaged, seeds averaged) and paired bootstrap gaps.
+ArcPrior Base (3 seeds, the prior frozen per fold for gt_full), LM-fitg and Grad et al. (no
+heights, ground cut of the first and last track points) on outputs/eval/data/gt_fix{correct,wrong,
+none}; median capped RMSE per physical flight (static views averaged, seeds averaged) and
+paired bootstrap gaps.
 Output: outputs/eval/report/test/table1.csv and table1_gaps.csv.
 Run in the ball3d env: scripts/py scripts/table_heights.py
 """

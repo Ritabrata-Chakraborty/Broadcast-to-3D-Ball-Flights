@@ -29,7 +29,8 @@ from arcprior.metrics import SCOPES, bootstrap, e_full, e_part, holm, per_flight
 LEVELS = ("correct", "wrong", "none")   # arcprior.contacts.LEVELS (that module needs torch)
 
 DRAWS = 5000
-# Two scenarios: GT = the dataset's track and camera; Real = video (YOLO11, tracker, PnLCalib MV).
+# Two scenarios: GT = the 3D ground truth projected by the dataset camera; Real = video
+# (YOLO11, tracker, PnLCalib MV).
 # Each row: (input setting of its test set, arm name in freeze.json, row label). Real: ArcPrior
 # Base and fine-tuned on the published heads' inputs, and fine-tuned on the fine-tuned heads'
 # inputs (det,cal); the baselines on the published heads' inputs, LM-fitg also on (det,cal).

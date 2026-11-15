@@ -2,12 +2,12 @@
 
 Runs their segment fit (fit_one_trajectory_segment: straight model first, then the arc, with their
 rejection rules) from the fitg configuration on each test set's track (ball bottom), box sizes and
-cameras (converted to their camera_smooth format), and their own contact points: with GT inputs the
-pitch points of their released preprocessing (camera01/05 turned back about the pitch centre with
---unrotate-dev-views), with video inputs the first and last detections' rays cut at the ground.
+cameras (converted to their camera_smooth format), and their own contact points (pitch_xy_ball3d
+from build_test_sets.py): the rays of the first and last track points cut at the ground, with GT
+and video inputs alike.
 Output: outputs/eval/pred/<test set>/<tag>/fold_<k>_<split>_{flights,frames}.csv.gz (the same
 columns as predict.py). Run in the ball3d env:
-scripts/py scripts/run_grad.py gt_full --fold 1 --split test --tag grad --unrotate-dev-views
+scripts/py scripts/run_grad.py gt_full --fold 1 --split test --tag grad
 """
 import argparse
 import json

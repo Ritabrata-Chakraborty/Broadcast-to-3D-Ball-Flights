@@ -132,15 +132,13 @@ def main() -> None:
     chosen = choose_flights(args)
     for c in chosen:
         print(c)
-    from dataset_contacts import rule_flags
-    points = rule_flags()[1]
     for pair_arg in args.sources:
         setting, name = pair_arg.split("=")
         for fold in sorted({c["fold"] for c in chosen}):
             arrays = load(args.data_root, name, fold)
             groups = [c["flight"] for c in chosen if c["fold"] == fold]
             rows = np.where(np.isin(arrays["group"], groups))[0]
-            built = demo_set(arrays, rows, "dev" if setting == "gt" else "ground", points)
+            built = demo_set(arrays, rows, "ground", None)
             target = args.data_root / f"demo_{setting}" / f"fold_{fold}" / "test.npz"
             target.parent.mkdir(parents=True, exist_ok=True)
             np.savez_compressed(target, **built)

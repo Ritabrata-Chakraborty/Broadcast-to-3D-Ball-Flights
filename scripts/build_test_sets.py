@@ -54,7 +54,7 @@ def ground_anchors(arrays: dict) -> np.ndarray:
 
 
 def dev_anchors(arrays: dict, points: dict) -> np.ndarray:
-    """Grad et al. with GT inputs: their released pitch points at the contact frames."""
+    """Grad et al.'s released pitch points at the contact frames (not used in the paper)."""
     from dataset_contacts import ball3d_anchors
     return ball3d_anchors(arrays, points).astype(np.float32)
 
