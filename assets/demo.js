@@ -173,7 +173,6 @@
   // Display name -> method key in the clip file ('base' / 'ft' are followed by the prior).
   var METHODS = [['LM-fitg', 'lm_fitg'], ['Grad et al.', 'grad'], ['ArcPrior Base', 'base'], ['ArcPrior ft', 'ft']];
 
-  function ordinal(q) { return q + (q === 100 ? 'th' : ['th', 'st', 'nd', 'rd'][q % 10] || 'th'); }
 
   async function start(root) {
     root.innerHTML = '';
@@ -187,10 +186,10 @@
       return s;
     }
     var selFlight = select('Flight', Object.keys(flights).sort(function (x, y) {
-      return flights[x][0].percentile - flights[y][0].percentile;
+      return Number(x) - Number(y);
     }).map(function (f) {
       var m = flights[f][0];
-      return [f, ordinal(m.percentile) + ' percentile (half ' + m.half + ', apex ' + m.apex + ' m)'];
+      return [f, 'Flight ' + f + ' (half ' + m.half + ', apex ' + m.apex + ' m)'];
     }));
     var selView = el('select', { 'aria-label': 'Camera' });
     var selSetting = select('Inputs', SETTINGS);
