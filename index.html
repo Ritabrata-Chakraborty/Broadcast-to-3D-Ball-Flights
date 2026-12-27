@@ -781,6 +781,36 @@ dialog.image-dialog p { font: 400 0.8125rem/1.5 var(--sans); color: var(--muted)
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Page-specific alignment & de-duplication */
+.highlights.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.highlight-card b { font-size: 1.55rem; }
+.highlight-card small { line-height: 1.5; }
+#results .stats { display: none; }
+figure.medium, figure.centered { max-width: 820px; margin: 26px auto 0; }
+.method-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+.method-step {
+  padding: 14px 16px;
+  border-top: 2px solid var(--accent);
+  background: var(--soft);
+  border-radius: 0 0 4px 4px;
+  font: 400 0.85rem/1.55 var(--sans);
+  color: var(--muted);
+}
+.method-step b {
+  display: block;
+  font: 500 0.96rem/1.3 var(--serif);
+  color: var(--ink);
+  margin-bottom: 5px;
+}
+@media (max-width: 780px) {
+  .method-steps { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
@@ -817,18 +847,19 @@ dialog.image-dialog p { font: 400 0.8125rem/1.5 var(--sans); color: var(--muted)
       <span class="eyebrow">Brief</span>
       <h2>Overview</h2>
     </div>
-    <p class="lead prose">From a single broadcast camera, a soccer ball's 3D flight is fixed only up to its depth along viewing rays. <b>ArcPrior</b> is a 1.24M-parameter transformer over per-frame viewing rays whose flight hypotheses and parameter spreads guide a Levenberg–Marquardt physics solver. On broadcast video with fine-tuned detection and calibration heads, ArcPrior achieves <b>2.65&nbsp;m</b> full-flight error (vs. 2.99&nbsp;m for physics alone) and <b>6.7&nbsp;m</b> on unseen frames of partial flights (vs. 9.2&nbsp;m).</p>
-    <div class="highlights cols-3">
-      <div class="highlight-card"><b>2.65&nbsp;m</b><small>Broadcast Video Error (vs. 2.99&nbsp;m Physics Alone)</small></div>
-      <div class="highlight-card"><b>398 Flights</b><small>LP Match, Broadcast + Fixed Cameras 01–05</small></div>
-      <div class="highlight-card"><b>4 Folds</b><small>Cross-Validation Across 3 Seeds per Fold</small></div>
+    <p class="lead prose">From a single broadcast camera, a soccer ball&rsquo;s 3D flight is fixed only up to depth along viewing rays. <b>ArcPrior</b> is a lightweight transformer over per-frame viewing rays whose flight hypotheses and parameter spreads guide a physics solver to recover full and partial 3D trajectories.</p>
+    <div class="highlights cols-2">
+      <div class="highlight-card"><b>2.65&nbsp;m</b><small>ArcPrior from video with fine-tuned detection and calibration heads, vs. 2.99&nbsp;m for physics alone on the same inputs (broadcast, <i>p</i><sub>Holm</sub>&nbsp;=&nbsp;.024)</small></div>
+      <div class="highlight-card"><b>6.7&nbsp;m</b><small>On the unseen frames of partial flights from video, vs. 9.2&nbsp;m for physics alone</small></div>
+      <div class="highlight-card"><b>1.86&nbsp;m</b><small>Without contact heights (GT inputs), vs. 2.28&nbsp;m for the optimiser of Grad <i>et al.</i> on the same flights</small></div>
+      <div class="highlight-card"><b>71&nbsp;%</b><small>Of broadcast frames on the ball with the fine-tuned detector and tracker, 2&nbsp;% wrong</small></div>
     </div>
     <figure class="medium">
-  <button class="fig-frame" type="button" data-lightbox="assets/fig_depth.png" data-alt="Pipeline steps and depth ambiguity of a single broadcast camera" data-cap="Figure 1: Pipeline Overview and Single-Camera Depth Ambiguity" aria-label="Enlarge Figure: Figure 1: Pipeline Overview and Single-Camera Depth Ambiguity">
-    <img src="assets/fig_depth.png" alt="Pipeline steps and depth ambiguity of a single broadcast camera" loading="eager">
-  </button>
-  <figcaption><b>Figure 1:</b> Pipeline Overview and Single-Camera Depth Ambiguity</figcaption>
-</figure>
+      <button class="fig-frame" type="button" data-lightbox="assets/fig_depth.png" data-alt="Pipeline steps and depth ambiguity of a single broadcast camera" data-cap="Figure 1: Pipeline Overview and Single-Camera Depth Ambiguity" aria-label="Enlarge Figure: Figure 1: Pipeline Overview and Single-Camera Depth Ambiguity">
+        <img src="assets/fig_depth.png" alt="Pipeline steps and depth ambiguity of a single broadcast camera" loading="eager">
+      </button>
+      <figcaption><b>Figure 1:</b> Pipeline Overview and Single-Camera Depth Ambiguity</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -862,23 +893,23 @@ dialog.image-dialog p { font: 400 0.8125rem/1.5 var(--sans); color: var(--muted)
       <span class="eyebrow">Architecture</span>
       <h2>Method</h2>
     </div>
-    <div class="cards cols-3">
-      <div class="card"><span class="tag">Rays &amp; Contacts</span><b>From Video to Rays</b>YOLO11, a tracker, and PnLCalib produce one viewing ray per frame. User-marked contact frames bound the flight; optional heights act as soft anchors.</div>
-      <div class="card"><span class="tag">ArcPrior</span><b>Ray Tokens to Hypotheses</b>Six transformer layers pool per-frame world-ray tokens into <i>K</i>&nbsp;=&nbsp;4 bounded flight hypotheses with per-parameter spreads.</div>
-      <div class="card"><span class="tag">Solver</span><b>Learned-Prior Refinement</b>Each hypothesis is integrated by RK4 and refined with Levenberg–Marquardt under physics losses and the learned prior; the lowest objective wins.</div>
+    <div class="method-steps">
+      <div class="method-step"><b>1. Rays &amp; Contacts</b>YOLO11, tracking, and PnLCalib extract one viewing ray per frame; marked contact frames bound each flight, with optional heights as soft anchors.</div>
+      <div class="method-step"><b>2. ArcPrior Hypotheses</b>A 1.24M-parameter transformer pools per-frame ray tokens into <i>K</i>&nbsp;=&nbsp;4 bounded flight hypotheses with per-parameter spreads.</div>
+      <div class="method-step"><b>3. Physics Refinement</b>Each hypothesis is integrated via RK4 and refined by Levenberg–Marquardt under physics losses and the learned prior.</div>
     </div>
-    <figure>
-  <button class="fig-frame" type="button" data-lightbox="assets/fig_pipeline.png" data-alt="End-to-end pipeline from video rays and contact frames to ArcPrior hypotheses and LM-refined 3D flight" data-cap="Figure 2: End-to-End Pipeline Overview with Track-Phys Feedback" aria-label="Enlarge Figure: Figure 2: End-to-End Pipeline Overview with Track-Phys Feedback">
-    <img src="assets/fig_pipeline.png" alt="End-to-end pipeline from video rays and contact frames to ArcPrior hypotheses and LM-refined 3D flight" loading="lazy">
-  </button>
-  <figcaption><b>Figure 2:</b> End-to-End Pipeline Overview with Track-Phys Feedback</figcaption>
-</figure>
-    <figure>
-  <button class="fig-frame" type="button" data-lightbox="assets/fig_arcprior.png" data-alt="ArcPrior architecture showing ray tokens, encoder layer, hypotheses, RK4, and solver" data-cap="Figure 3: ArcPrior Architecture: Tokens, Encoder Layer, Hypotheses, and Solver" aria-label="Enlarge Figure: Figure 3: ArcPrior Architecture: Tokens, Encoder Layer, Hypotheses, and Solver">
-    <img src="assets/fig_arcprior.png" alt="ArcPrior architecture showing ray tokens, encoder layer, hypotheses, RK4, and solver" loading="lazy">
-  </button>
-  <figcaption><b>Figure 3:</b> ArcPrior Architecture: Tokens, Encoder Layer, Hypotheses, and Solver</figcaption>
-</figure>
+    <figure class="centered">
+      <button class="fig-frame" type="button" data-lightbox="assets/fig_pipeline.png" data-alt="End-to-end pipeline from video rays and contact frames to ArcPrior hypotheses and LM-refined 3D flight" data-cap="Figure 2: End-to-End Pipeline Overview with Track-Phys Feedback" aria-label="Enlarge Figure: Figure 2: End-to-End Pipeline Overview with Track-Phys Feedback">
+        <img src="assets/fig_pipeline.png" alt="End-to-end pipeline from video rays and contact frames to ArcPrior hypotheses and LM-refined 3D flight" loading="lazy">
+      </button>
+      <figcaption><b>Figure 2:</b> End-to-End Pipeline Overview with Track-Phys Feedback</figcaption>
+    </figure>
+    <figure class="centered">
+      <button class="fig-frame" type="button" data-lightbox="assets/fig_arcprior.png" data-alt="ArcPrior architecture showing ray tokens, encoder layer, hypotheses, RK4, and solver" data-cap="Figure 3: ArcPrior Architecture: Tokens, Encoder Layer, Hypotheses, and Solver" aria-label="Enlarge Figure: Figure 3: ArcPrior Architecture: Tokens, Encoder Layer, Hypotheses, and Solver">
+        <img src="assets/fig_arcprior.png" alt="ArcPrior architecture showing ray tokens, encoder layer, hypotheses, RK4, and solver" loading="lazy">
+      </button>
+      <figcaption><b>Figure 3:</b> ArcPrior Architecture: Tokens, Encoder Layer, Hypotheses, and Solver</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -967,9 +998,9 @@ dialog.image-dialog p { font: 400 0.8125rem/1.5 var(--sans); color: var(--muted)
   <div class="wrap">
     <div class="section-heading">
       <span class="eyebrow">Terms</span>
-      <h2>License &amp; Notes</h2>
+      <h2>License</h2>
     </div>
-    <p class="note" style="margin-top:0"><b>Non-Commercial Research Only.</b> Protected demo and result sections are shared with reviewers and collaborators on request. Video and ground-truth data come from the LP match released by Grad <i>et al.</i> for non-commercial research use only. Detector: SoccerNet-v3D; calibration: PnLCalib.</p>
+    <p class="note" style="margin-top:0">Non-Commercial Research Use Only.</p>
   </div>
 </section>
 </main>
